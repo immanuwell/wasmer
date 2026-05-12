@@ -924,22 +924,6 @@ fn wake_atomic_waiters(process: &WasiProcessInner, signal: Signal) {
         return;
     };
 
-    // Atomic wait wakeups are memory-wide, so only use them for signals
-    // that should interrupt or terminate execution anyway.
-    if !matches!(
-        signal,
-        Signal::Sigkill
-            | Signal::Sigterm
-            | Signal::Sigabrt
-            | Signal::Sigquit
-            | Signal::Sigint
-            | Signal::Sigstop
-            | Signal::Sigpipe
-            | Signal::Sigwakeup
-    ) {
-        return;
-    }
-
     if signal == Signal::Sigkill {
         // On kill, disable atomics to prevent threads from resuming.
         // NOTE: disable_atomics also wakes all current waiters.
@@ -950,10 +934,27 @@ fn wake_atomic_waiters(process: &WasiProcessInner, signal: Signal) {
                 "failed to wake atomic waiters"
             );
         }
-    } else {
-        // On other signals, just wake up the waiters.
-        memory.wake_all_atomic_waiters();
     }
+
+    // TODO: Should other signals also wake up waiters?
+    // We have low confidence this is useful outside the kill path.
+    // SEE https://github.com/wasmerio/wasmer/pull/6536
+    //
+    // Atomic wait wakeups are memory-wide, so only use them for signals
+    // that should interrupt or terminate execution anyway.
+    // if matches!(
+    //     signal,
+    //     Signal::Sigkill
+    //         | Signal::Sigterm
+    //         | Signal::Sigabrt
+    //         | Signal::Sigquit
+    //         | Signal::Sigint
+    //         | Signal::Sigstop
+    //         | Signal::Sigpipe
+    //         | Signal::Sigwakeup
+    // ) {
+    //    memory.wake_all_atomic_waiters();
+    // }
 }
 
 impl SignalHandlerAbi for WasiProcess {

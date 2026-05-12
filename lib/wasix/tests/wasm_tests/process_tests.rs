@@ -98,6 +98,10 @@ fn test_atomic_wait_signal_targeted_child() {
 }
 
 #[test]
+// TODO: Should other signals also wake up waiters?
+// We have low confidence this is useful outside the kill path.
+// SEE https://github.com/wasmerio/wasmer/pull/6536
+#[ignore = "SIGTERM atomic waiter wakeups are currently scoped back"]
 fn test_atomic_wait_signal_forwarded_to_children() {
     let wasm = run_build_script(file!(), "atomic-wait-signal-children").unwrap();
     run_atomic_wait_signal_children_variant(
